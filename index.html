@@ -1,0 +1,138 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Баллы до автомата</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap">
+<style>
+:root { --bg:#f3f5f9; --card:#fff; --ink:#172036; --muted:#5d6679; --line:#dbe0ea; --accent:#2a45c2; --soft:#e6eafb;
+ --ok:#12784b; --okbg:#e2f4eb; --warn:#a15c00; --bad:#b3261e; --badbg:#fbe9e7; --bar:#e4e8f0; --ui:"Golos Text",system-ui,sans-serif }
+@media (prefers-color-scheme: dark) { :root { --bg:#0f1420; --card:#171e2e; --ink:#e5e9f2; --muted:#99a3b8; --line:#283249; --accent:#91a6ff; --soft:#1f2a4a;
+ --ok:#4ec58c; --okbg:#15302a; --warn:#f0b35a; --bad:#ff8a80; --badbg:#3a1d1d; --bar:#232c40; color-scheme:dark } }
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 var(--ui);
+ padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left)) }
+main { max-width:680px; margin:0 auto; display:grid; gap:14px }
+h1 { font-size:1.4rem; margin:0 }
+.muted { color:var(--muted); font-size:.88rem }
+.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; min-width:0 }
+.top { display:grid; gap:10px }
+.sw { display:flex; gap:12px; align-items:center; cursor:pointer; font-weight:600 }
+.sw input { width:22px; height:22px; accent-color:var(--accent); flex:none }
+.sum { display:flex; gap:8px; flex-wrap:wrap }
+.pill { font-size:.85rem; font-weight:600; padding:4px 10px; border-radius:99px; background:var(--soft) }
+.pill.ok { background:var(--okbg); color:var(--ok) } .pill.bad { background:var(--badbg); color:var(--bad) }
+.s.done { border-color:var(--ok) } .s.imp { border-color:var(--bad) }
+.hd { display:flex; justify-content:space-between; align-items:baseline; gap:10px; cursor:pointer }
+.hd b { font-size:1.05rem } .tot { font-weight:700; font-size:1.15rem; white-space:nowrap }
+.bar { position:relative; height:10px; background:var(--bar); border-radius:99px; margin:8px 0 6px; overflow:hidden }
+.bar i { position:absolute; inset:0 auto 0 0; background:var(--accent); border-radius:99px }
+.bar u { position:absolute; top:0; bottom:0; width:2px; background:var(--ink); opacity:.55; left:66.67% }
+.s.done .bar i { background:var(--ok) } .s.imp .bar i { background:var(--bad) }
+.st { font-size:.92rem; font-weight:600 } .st.ok { color:var(--ok) } .st.bad { color:var(--bad) } .st.need { color:var(--warn) }
+.items { display:none; margin-top:10px; border-top:1px solid var(--line) }
+.s.open .items { display:block }
+.row { display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line) }
+.row:last-child { border-bottom:0 }
+.row small { display:block; color:var(--muted); font-size:.8rem }
+.nums { display:flex; align-items:center; gap:4px; white-space:nowrap }
+input[type=number] { width:62px; font:600 1rem var(--ui); color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:6px; text-align:right }
+input[type=number]:disabled { opacity:.55 }
+.row.low input.got { border-color:var(--bad); color:var(--bad) }
+.btn { font:600 .9rem var(--ui); border:1px solid var(--line); color:var(--muted); background:var(--card); border-radius:10px; padding:8px 12px; cursor:pointer }
+.chev { color:var(--muted); font-size:.85rem; margin-left:6px }
+</style></head><body><main>
+<div class="top">
+ <div class="card">
+  <h1>Баллы до автомата</h1>
+  <p class="muted" style="margin:4px 0 10px">Порог 40. Нажми на предмет, чтобы раскрыть КМ и вписать оценку. Оценки хранятся только на этом телефоне.</p>
+  <label class="sw"><input type="checkbox" id="att"> Посещения = 20 по всем предметам <span class="muted" style="font-weight:400">(хожу на все пары)</span></label>
+ </div>
+ <div class="sum" id="sum"></div>
+</div>
+<div id="list" style="display:grid;gap:12px"></div>
+<div class="card"><b>Физкультура</b> <span class="muted">(зачёт по посещениям, не по баллам)</span>
+ <div class="row" style="border:0"><span>Посещений</span><span class="nums"><input type="number" id="pe" min="0" step="1"> / <input type="number" id="peMax" min="0" step="1"></span></div>
+ <div class="st" id="peSt"></div>
+</div>
+<p class="muted">Красная рамка у оценки: она ниже проходного. Для автомата нужно 40 баллов и выполненными хотя бы 75% КМ. Макс. баллы тоже можно править, если в СДО по-другому. <button class="btn" id="reset">Очистить всё</button></p>
+</main>
+<script>
+// [название, макс, получено, проходной, подсказка]
+const BASE = [
+ { n:"Информатика", a:0, it:[["Текущий контроль",40,0,0,""]] },
+ { n:"ОРГ", a:0, it:[["Работы на парах (ПЗ)",32,0,0,""],["КР",8,0,0,""]] },
+ { n:"История России", a:0, it:[["Остальные КМ",33,0,0,""],["КР",5,0,0,""],["Тест",2,0,0,""]] },
+ { n:"ВПД", a:0, it:[["Тест",10,0,0,""],["Эссе",30,0,0,""]] },
+ { n:"ТИП", a:0, it:[["КР1",4,0,0,""],["КР2",5,0,0,""],["КР3",6,0,0,""],["КР4",15,0,0,""],["Тест",10,0,0,""]] },
+ { n:"Английский", a:0, it:[["Перевод (КМ)",12,0,5,""],["Тест в СДО",5,0,0,""],["Устная беседа",18,0,0,""],["Презентация",5,0,0,""]] },
+ { n:"Алгоритмы", a:0, it:[["КР1",5,0,0,""],["КР2",6,0,0,""],["КР3",7,0,0,""],["КР4",17,0,0,""],["Тест",5,0,0,""]] },
+ { n:"АКиОС", a:0, it:[["КР1 = ПЗ1+ПЗ2+ПЗ3",17,0,8,""],["КР2 = ПЗ4 (10) + ПЗ5 (7)",17,0,6,""],["Контрольный тест",6,0,0,""]] },
+ { n:"Матан", a:0, it:[["КР1",15,0,5,""],["КР2",15,0,5,""],["Тест 1",10,0,8,"3 попытки"]] },
+ { n:"Физика", a:0, it:[["КР1",8,0,0,""],["КР2",8,0,0,"макс уточнить"],["ЛР1",5,0,0,""],["ЛР2",5,0,0,""],["ЛР3",5,0,0,""],["ЛР4",5,0,0,""],["ДЗ",4,0,0,"макс уточнить"]] },
+ { n:"Линал", a:0, it:[["КР1",15,0,5,""],["КР2",20,0,6,""],["Тест 1",5,0,2,""],["Рабочая тетрадь (СР)",10,0,0,""]] },
+];
+const KEY = "brs-v1";
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) } catch (e) { return null } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) {} };
+const fresh = () => ({ att:false, pe:0, peMax:7, open:{}, d: BASE.map(s => ({ a:s.a, it:s.it.map(i => ({ m:i[1], g:i[2] })) })) });
+let S = load(); if (!S || !S.d || S.d.length !== BASE.length) S = fresh();
+const f = x => (Math.round(x * 10) / 10).toString().replace(".", ",");
+const num = v => { const x = parseFloat(String(v).replace(",", ".")); return isFinite(x) ? x : 0 };
+
+function calc(i) {
+ const d = S.d[i], kt = d.it.reduce((s, x) => s + num(x.g), 0);
+ const att = S.att ? 20 : num(d.a), tot = kt + att;
+ const left = d.it.reduce((s, x) => s + Math.max(0, num(x.m) - num(x.g)), 0) + (S.att ? 0 : Math.max(0, 20 - num(d.a)));
+ return { tot, need: Math.max(0, 40 - tot), left };
+}
+
+function render() {
+ const L = document.getElementById("list"); L.innerHTML = "";
+ let ok = 0, bad = 0;
+ BASE.forEach((s, i) => {
+  const d = S.d[i], r = calc(i), done = r.need === 0, imp = !done && r.need > r.left + 1e-9;
+  if (done) ok++; if (imp) bad++;
+  const c = document.createElement("div");
+  c.className = "card s" + (done ? " done" : "") + (imp ? " imp" : "") + (S.open[i] ? " open" : "");
+  const st = done ? `<span class="st ok">✓ закрыто, запас ${f(r.tot - 40)}</span>`
+   : imp ? `<span class="st bad">нужно ещё ${f(r.need)}, а максимум осталось ${f(r.left)}</span>`
+   : `<span class="st need">нужно ещё ${f(r.need)}</span> <span class="muted">· можно добрать до ${f(r.left)}</span>`;
+  c.innerHTML = `<div class="hd"><b>${s.n}<span class="chev">${S.open[i] ? "▾" : "▸"}</span></b><span class="tot">${f(r.tot)} / 40</span></div>
+   <div class="bar"><i style="width:${Math.min(100, r.tot / 60 * 100)}%"></i><u></u></div>${st}
+   <div class="items"></div>`;
+  const box = c.querySelector(".items");
+  s.it.forEach((it, j) => {
+   const x = d.it[j], low = it[3] && num(x.g) > 0 && num(x.g) < it[3];
+   const row = document.createElement("div"); row.className = "row" + (low ? " low" : "");
+   row.innerHTML = `<span>${it[0]}<small>${[it[3] ? "проходной " + f(it[3]) : "", it[4]].filter(Boolean).join(" · ")}</small></span>
+    <span class="nums"><input class="got" type="number" inputmode="decimal" min="0" step="0.1" value="${x.g}"> / <input type="number" inputmode="decimal" min="0" step="0.1" value="${x.m}"></span>`;
+   const [g, m] = row.querySelectorAll("input");
+   g.onchange = () => { x.g = num(g.value); save(); render() };
+   m.onchange = () => { x.m = num(m.value); save(); render() };
+   box.appendChild(row);
+  });
+  const ar = document.createElement("div"); ar.className = "row";
+  ar.innerHTML = `<span>Посещения<small>${S.att ? "сейчас считаю 20 (галочка сверху)" : "сколько стоит сейчас в БРС"}</small></span>
+   <span class="nums"><input type="number" inputmode="decimal" min="0" max="20" step="0.1" value="${S.att ? 20 : d.a}" ${S.att ? "disabled" : ""}> / 20</span>`;
+  ar.querySelector("input").onchange = e => { d.a = num(e.target.value); save(); render() };
+  box.appendChild(ar);
+  c.querySelector(".hd").onclick = () => { S.open[i] = !S.open[i]; save(); render() };
+  L.appendChild(c);
+ });
+ document.getElementById("sum").innerHTML =
+  `<span class="pill ok">закрыто ${ok} из ${BASE.length}</span><span class="pill">в процессе ${BASE.length - ok - bad}</span>` +
+  (bad ? `<span class="pill bad">не хватает даже на максимум: ${bad}</span>` : "");
+ const pe = document.getElementById("pe"), pm = document.getElementById("peMax");
+ pe.value = S.pe; pm.value = S.peMax;
+ const left = Math.max(0, num(S.peMax) - num(S.pe));
+ document.getElementById("peSt").innerHTML = left ? `<span class="st need">нужно ещё ${left} посещ.</span>` : `<span class="st ok">✓ хватает</span>`;
+}
+const att = document.getElementById("att");
+att.checked = !!S.att;
+att.onchange = () => { S.att = att.checked; save(); render() };
+document.getElementById("pe").onchange = e => { S.pe = num(e.target.value); save(); render() };
+document.getElementById("peMax").onchange = e => { S.peMax = num(e.target.value); save(); render() };
+document.getElementById("reset").onclick = () => { if (confirm("Стереть все введённые баллы?")) { S = fresh(); att.checked = false; save(); render() } };
+render();
+</script>
+</body></html>
