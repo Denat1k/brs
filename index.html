@@ -60,8 +60,8 @@ input[type=number]:disabled { opacity:.55 }
 // [название, макс, получено, проходной, подсказка]
 const BASE = [
  { n:"Информатика", a:0, it:[["Текущий контроль",40,0,0,""]] },
- { n:"ОРГ", a:0, it:[["Работы на парах (ПЗ)",32,0,0,""],["КР",8,0,0,""]] },
- { n:"История России", a:0, it:[["Остальные КМ",33,0,0,""],["КР",5,0,0,""],["Тест",2,0,0,""]] },
+ { n:"ОРГ", a:0, it:[["ПЗ1",8,0,0,""],["ПЗ2",10,0,0,""],["ПЗ3",12,0,0,""],["Тест",2,0,0,""],["КР",8,0,0,""]] },
+ { n:"История России", a:0, it:[["ПЗ1",2,0,0,""],["ПЗ2",4,0,0,""],["ПЗ3",7,0,0,""],["ПЗ4",10,0,0,""],["ПЗ5",10,0,0,""],["КР",5,0,0,""],["Тест",2,0,0,""]] },
  { n:"ВПД", a:0, it:[["Тест",10,0,0,""],["Эссе",30,0,0,""]] },
  { n:"ТИП", a:0, it:[["КР1",4,0,0,""],["КР2",5,0,0,""],["КР3",6,0,0,""],["КР4",15,0,0,""],["Тест",10,0,0,""]] },
  { n:"Английский", a:0, it:[["Перевод (КМ)",12,0,5,""],["Тест в СДО",5,0,0,""],["Устная беседа",18,0,0,""],["Презентация",5,0,0,""]] },
@@ -75,7 +75,13 @@ const KEY = "brs-v1";
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) } catch (e) { return null } };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) {} };
 const fresh = () => ({ att:false, pe:0, peMax:7, open:{}, d: BASE.map(s => ({ a:s.a, it:s.it.map(i => ({ m:i[1], g:i[2] })) })) });
-let S = load(); if (!S || !S.d || S.d.length !== BASE.length) S = fresh();
+const okS = x => x && x.d && x.d.length === BASE.length && x.d.every((d, i) => d.it.length === BASE[i].it.length);
+let S = load(); if (!okS(S)) S = fresh();
+// личная ссылка: #d=... (фрагмент не уходит на сервер) → сохранить на телефоне и убрать из адреса
+if (location.hash.startsWith("#d=")) {
+ try { const v = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(3))))); if (okS(v)) { S = Object.assign(fresh(), v); save() } } catch (e) {}
+ history.replaceState(null, "", location.pathname);
+}
 const f = x => (Math.round(x * 10) / 10).toString().replace(".", ",");
 const num = v => { const x = parseFloat(String(v).replace(",", ".")); return isFinite(x) ? x : 0 };
 
